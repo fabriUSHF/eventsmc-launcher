@@ -1,1 +1,11 @@
-[]
+[
+  {
+    "id": "prueba-uno",
+    "title": "prueba uno",
+    "description": "prueba de descripcion",
+    "date": "2026-12-03",
+    "category": "tematico",
+    "launcherCode": "000-000-000",
+    "imageUrl": "https://i.postimg.cc/zGfxhYf4/logo-gorro.webp"
+  }
+]
