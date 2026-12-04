@@ -1,30 +1,29 @@
 {
-  "name": "react-vite-tailwind",
+  "name": "eventsmc-studios",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
-    "preview": "vite preview"
+    "dev:admin": "vite --open /admin.html",
+    "build": "tsc -b && vite build && vite build --config vite.admin.config.ts",
+    "preview": "vite preview --outDir dist/public",
+    "preview:admin": "vite preview --outDir dist/admin --port 4174"
   },
   "dependencies": {
-    "clsx": "2.1.1",
-    "lucide-react": "^1.42.0",
-    "motion": "^13.2.0",
-    "react": "19.2.6",
-    "react-dom": "19.2.6",
-    "tailwind-merge": "3.4.0"
+    "firebase": "^13.4.0",
+    "lucide-react": "^0.468.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
   },
   "devDependencies": {
-    "@tailwindcss/vite": "4.1.17",
-    "@types/node": "22.19.17",
-    "@types/react": "19.2.7",
-    "@types/react-dom": "19.2.3",
-    "@vitejs/plugin-react": "5.1.1",
-    "tailwindcss": "4.1.17",
-    "typescript": "5.9.3",
-    "vite": "7.3.2",
-    "vite-plugin-singlefile": "2.3.0"
+    "@types/react": "^18.3.18",
+    "@types/react-dom": "^18.3.5",
+    "@vitejs/plugin-react": "^4.3.4",
+    "typescript": "~5.7.2",
+    "vite": "^6.0.7"
+  },
+  "overrides": {
+    "@grpc/grpc-js": "^1.14.7"
   }
 }

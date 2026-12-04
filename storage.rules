@@ -1,0 +1,17 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isAdmin() {
+      return request.auth != null && request.auth.token.admin == true;
+    }
+
+    match /events/{userId}/{fileName} {
+      allow read: if isAdmin() || resource.metadata.public == "true";
+      allow create, update: if isAdmin()
+        && request.auth.uid == userId
+        && request.resource.size <= 5 * 1024 * 1024
+        && request.resource.contentType.matches("image/(jpeg|png|webp)");
+      allow delete: if isAdmin() && request.auth.uid == userId;
+    }
+  }
+}
