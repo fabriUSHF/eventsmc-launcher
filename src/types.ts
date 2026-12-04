@@ -7,7 +7,6 @@ export const CATEGORIES = [
 ] as const;
 
 export type EventCategory = (typeof CATEGORIES)[number]["id"];
-export type EventStatus = "draft" | "published";
 
 export interface StudioEvent {
   id: string;
@@ -16,10 +15,5 @@ export interface StudioEvent {
   date: string;
   category: EventCategory;
   launcherCode: string;
-  imagePath: string;
-  status: EventStatus;
-}
-
-export interface EventInput extends Omit<StudioEvent, "id"> {
-  id?: string;
+  imageUrl: string;
 }

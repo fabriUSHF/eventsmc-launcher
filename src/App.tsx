@@ -1,13 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
 import {
-  collection,
-  onSnapshot,
-  orderBy,
-  query,
-  where,
-} from "firebase/firestore";
-import { getDownloadURL, ref } from "firebase/storage";
-import {
   ArrowDownToLine,
   ArrowRight,
   CalendarDays,
@@ -22,16 +14,59 @@ import {
   Tag,
   X,
 } from "lucide-react";
-import { db, storage } from "./firebase";
 import { CATEGORIES, type StudioEvent } from "./types";
 
 const DISCORD_URL = "https://discord.gg/bM5J9gWkH5";
 const LAUNCHER_URL =
   "https://www.dropbox.com/scl/fi/u8yxyrtym1d4hcnh7rdux/EventsMC-Launcher-Setup.exe?rlkey=bxz505g7r6pskpss4pc5wd5f3&st=r0ww08t3&dl=1";
 const PUBLIC_ASSETS = `${import.meta.env.BASE_URL}images/`;
+const EVENTS_URL = `${import.meta.env.BASE_URL}data/events.json`;
 const categories = [{ id: "todos", label: "Todos" }, ...CATEGORIES];
 
-type FirebaseEvent = Omit<StudioEvent, "id">;
+function isValidDate(value: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [year, month, day] = value.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return (
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day
+  );
+}
+
+function isPublicImageUrl(value: string) {
+  if (!value) return true;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && !url.username && !url.password;
+  } catch {
+    return false;
+  }
+}
+
+function isStudioEvent(value: unknown): value is StudioEvent {
+  if (!value || typeof value !== "object") return false;
+  return (
+    "id" in value &&
+    typeof value.id === "string" &&
+    /^[a-z0-9][a-z0-9-]{0,63}$/.test(value.id) &&
+    "title" in value &&
+    typeof value.title === "string" &&
+    "description" in value &&
+    typeof value.description === "string" &&
+    "date" in value &&
+    typeof value.date === "string" &&
+    isValidDate(value.date) &&
+    "category" in value &&
+    typeof value.category === "string" &&
+    CATEGORIES.some((category) => category.id === value.category) &&
+    "launcherCode" in value &&
+    typeof value.launcherCode === "string" &&
+    "imageUrl" in value &&
+    typeof value.imageUrl === "string" &&
+    isPublicImageUrl(value.imageUrl)
+  );
+}
 
 function formattedDate(value: string) {
   const date = new Date(`${value}T12:00:00`);
@@ -46,9 +81,8 @@ function App() {
   const [events, setEvents] = useState<StudioEvent[]>([]);
   const [activeCategory, setActiveCategory] = useState("todos");
   const [eventsLoading, setEventsLoading] = useState(true);
-  const [firebaseError, setFirebaseError] = useState("");
+  const [eventsError, setEventsError] = useState("");
   const [mobileMenu, setMobileMenu] = useState(false);
-  const [eventImages, setEventImages] = useState<Record<string, string>>({});
   const [christmas, setChristmas] = useState(() => new Date().getMonth() === 11);
 
   useEffect(() => {
@@ -63,57 +97,35 @@ function App() {
   }, []);
 
   useEffect(() => {
-    if (!db) {
-      setEventsLoading(false);
-      return;
-    }
-    const publicEvents = query(
-      collection(db, "events"),
-      where("status", "==", "published"),
-      orderBy("date", "asc"),
-    );
-    return onSnapshot(
-      publicEvents,
-      (snapshot) => {
-        setEvents(
-          snapshot.docs.map((event) => ({ id: event.id, ...(event.data() as FirebaseEvent) })),
-        );
-        setEventsLoading(false);
-        setFirebaseError("");
-      },
-      () => {
-        setEventsLoading(false);
-        setFirebaseError("No se pudieron cargar los eventos. Inténtalo de nuevo más tarde.");
-      },
-    );
-  }, []);
-
-  useEffect(() => {
-    let current = true;
-    const pending = events.filter((event) => event.status === "published" && event.imagePath);
-    Promise.all(
-      pending.map(async (event) => {
-        if (!storage || eventImages[event.id]) return null;
-        try {
-          return [event.id, await getDownloadURL(ref(storage, event.imagePath))] as const;
-        } catch {
-          return null;
+    let active = true;
+    let latestRequest = 0;
+    const loadEvents = async () => {
+      const requestId = ++latestRequest;
+      try {
+        const response = await fetch(`${EVENTS_URL}?t=${Date.now()}`, { cache: "no-store" });
+        if (!response.ok) throw new Error(`Event data request failed: ${response.status}`);
+        const data: unknown = await response.json();
+        if (!Array.isArray(data) || !data.every(isStudioEvent)) {
+          throw new Error("Event data is invalid.");
         }
-      }),
-    ).then((urls) => {
-      if (!current) return;
-      setEventImages((existing) => {
-        const next = { ...existing };
-        urls.forEach((item) => {
-          if (item) next[item[0]] = item[1];
-        });
-        return next;
-      });
-    });
-    return () => {
-      current = false;
+        if (!active || requestId !== latestRequest) return;
+        setEvents([...data].sort((a, b) => a.date.localeCompare(b.date)));
+        setEventsError("");
+      } catch {
+        if (!active || requestId !== latestRequest) return;
+        setEventsError("No se pudieron cargar los eventos. Inténtalo de nuevo más tarde.");
+      } finally {
+        if (active && requestId === latestRequest) setEventsLoading(false);
+      }
     };
-  }, [events, eventImages]);
+
+    void loadEvents();
+    const timer = window.setInterval(() => void loadEvents(), 30_000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, []);
 
   const visibleEvents = useMemo(
     () =>
@@ -204,7 +216,7 @@ function App() {
               </button>
             ))}
           </div>
-          {firebaseError && <p className="inline-error" role="alert">{firebaseError}</p>}
+          {eventsError && <p className="inline-error" role="alert">{eventsError}</p>}
           {eventsLoading ? (
             <div className="loading-grid" aria-label="Cargando eventos"><div /><div /><div /></div>
           ) : visibleEvents.length > 0 ? (
@@ -212,7 +224,7 @@ function App() {
               {visibleEvents.map((event) => (
                 <article className="event-card" key={event.id}>
                   <div className="event-image">
-                    {eventImages[event.id] ? <img src={eventImages[event.id]} alt={`Imagen promocional de ${event.title}`} /> : <div className="image-placeholder"><Sparkles size={34} /><span>EVENTSMC STUDIOS</span></div>}
+                    {event.imageUrl ? <img src={event.imageUrl} alt={`Imagen promocional de ${event.title}`} loading="lazy" referrerPolicy="no-referrer" /> : <div className="image-placeholder"><Sparkles size={34} /><span>EVENTSMC STUDIOS</span></div>}
                     <span className="event-category"><Tag size={12} /> {CATEGORIES.find((item) => item.id === event.category)?.label ?? "Evento"}</span>
                   </div>
                   <div className="event-body">
