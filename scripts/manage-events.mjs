@@ -91,14 +91,18 @@ try {
     if (index < 0) throw new Error("No existe un evento con ese ID.");
     events.splice(index, 1);
     console.log(`Evento eliminado: ${eventId}`);
-  } else if (operation === "save") {
-    if (eventId && !/^[a-z0-9][a-z0-9-]{0,63}$/.test(eventId)) {
-      throw new Error("El ID debe contener letras minúsculas, números o guiones.");
+  } else if (operation === "create" || operation === "update") {
+    if (operation === "create" && eventId) {
+      throw new Error("Para crear un evento, deja vacío el campo ID.");
     }
-    const existingIndex = eventId
-      ? events.findIndex((event) => event.id === eventId)
-      : -1;
-    if (eventId && existingIndex < 0) {
+    if (operation === "update" && !/^[a-z0-9][a-z0-9-]{0,63}$/.test(eventId)) {
+      throw new Error("Para editar, escribe el ID existente del evento.");
+    }
+    const existingIndex =
+      operation === "update"
+        ? events.findIndex((event) => event.id === eventId)
+        : -1;
+    if (operation === "update" && existingIndex < 0) {
       throw new Error("No existe un evento con ese ID para editar.");
     }
 
@@ -107,7 +111,11 @@ try {
     const description =
       input("EVENT_DESCRIPTION") || existing?.description || "";
     const date = input("EVENT_DATE") || existing?.date || "";
-    const category = input("EVENT_CATEGORY") || existing?.category || "";
+    const requestedCategory = input("EVENT_CATEGORY");
+    const category =
+      requestedCategory === "sin-cambio"
+        ? existing?.category || ""
+        : requestedCategory || existing?.category || "";
     const launcherCode =
       process.env.CLEAR_LAUNCHER_CODE === "true"
         ? ""
@@ -140,7 +148,7 @@ try {
       throw new Error("Se alcanzó el límite de 500 eventos.");
     }
 
-    const id = existing?.id ?? (eventId || makeId(title, events));
+    const id = existing?.id ?? makeId(title, events);
     const updatedEvent = {
       id,
       title,
@@ -154,7 +162,7 @@ try {
     else events.push(updatedEvent);
     console.log(`Evento guardado: ${id}`);
   } else {
-    throw new Error("Selecciona Guardar o Eliminar.");
+    throw new Error("Selecciona Crear, Editar o Eliminar.");
   }
 
   events.sort((left, right) => left.date.localeCompare(right.date));

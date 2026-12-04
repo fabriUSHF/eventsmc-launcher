@@ -1,4 +1,4 @@
-name: Manage events and deploy
+name: Admin EventsMC — publicar eventos
 
 on:
   push:
@@ -6,11 +6,11 @@ on:
   workflow_dispatch:
     inputs:
       operation:
-        description: Qué hacer con el evento
+        description: Crear genera un ID; editar y eliminar necesitan uno existente
         type: choice
-        options: [save, delete]
+        options: [create, update, delete]
         required: true
-        default: save
+        default: create
       event_id:
         description: ID existente para editar/eliminar; vacío para crear
         type: string
@@ -28,9 +28,11 @@ on:
         type: string
         required: false
       category:
-        description: survival, competitivo, tematico, comunidad o creadores
-        type: string
+        description: Elige sin-cambio para conservar la categoría al editar
+        type: choice
+        options: [sin-cambio, survival, competitivo, tematico, comunidad, creadores]
         required: false
+        default: sin-cambio
       image_url:
         description: Enlace HTTPS público a la imagen
         type: string

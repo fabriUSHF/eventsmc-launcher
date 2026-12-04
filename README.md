@@ -10,8 +10,8 @@ La gestión se hace en GitHub Actions, sin Firebase ni contraseñas guardadas en
 
 1. Inicia sesión en GitHub con la cuenta propietaria o una cuenta con permiso de escritura en este repositorio.
 2. Abre <https://github.com/fabriUSHF/eventsmc-launcher/actions/workflows/pages.yml> y pulsa **Run workflow** en la rama `main`.
-3. Elige **save** para crear o editar, o **delete** para eliminar. Para crear, deja vacío el ID; el sistema lo genera. Para editar, usa un ID de la lista pública `public/data/events.json` y escribe solo los campos que cambien. Un campo vacío conserva el valor actual.
-4. Completa título, descripción, fecha (`AAAA-MM-DD`) y categoría (`survival`, `competitivo`, `tematico`, `comunidad` o `creadores`). Para crear, agrega también un enlace HTTPS público y directo a la imagen. El código del launcher es opcional.
+3. Elige **create** para un evento nuevo, **update** para editar o **delete** para eliminar. Al crear, deja vacío el ID; se genera automáticamente. Para editar o eliminar, copia el ID de [`public/data/events.json`](https://github.com/fabriUSHF/eventsmc-launcher/blob/main/public/data/events.json).
+4. En **create**, completa título, descripción, fecha (`AAAA-MM-DD`), categoría y enlace HTTPS público de la imagen. En **update**, escribe solo los campos que quieras cambiar; deja la categoría en **sin-cambio** y los demás campos vacíos para conservarlos. El código del launcher es opcional.
 5. Pulsa **Run workflow**. El proceso valida los campos, actualiza el JSON y publica el sitio. Al terminar, la web se actualiza automáticamente.
 
 La dirección de Actions no está enlazada desde el sitio público. GitHub exige iniciar sesión y tener permiso de escritura para ejecutar el formulario; no hay una contraseña compartida ni un secreto en el código. Para dar acceso a otra persona, agrégala al repositorio con el permiso mínimo necesario. Todos los eventos del JSON son públicos, incluidos sus códigos e imágenes; no guardes datos privados ahí.
