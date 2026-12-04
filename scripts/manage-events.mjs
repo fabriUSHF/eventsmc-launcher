@@ -27,6 +27,19 @@ function validDate(value) {
   );
 }
 
+function normalizeDate(value) {
+  const ymd = value.match(/^(\d{4})[-/. ](\d{1,2})[-/. ](\d{1,2})$/);
+  const dmy = value.match(/^(\d{1,2})[/.](\d{1,2})[/.](\d{4})$/);
+  const parts = ymd
+    ? [ymd[1], ymd[2], ymd[3]]
+    : dmy
+      ? [dmy[3], dmy[2], dmy[1]]
+      : null;
+  if (!parts) return "";
+  const normalized = `${parts[0]}-${parts[1].padStart(2, "0")}-${parts[2].padStart(2, "0")}`;
+  return validDate(normalized) ? normalized : "";
+}
+
 function validImageUrl(value) {
   if (!value) return true;
   if (value.length > 2048) return false;
@@ -92,9 +105,6 @@ try {
     events.splice(index, 1);
     console.log(`Evento eliminado: ${eventId}`);
   } else if (operation === "create" || operation === "update") {
-    if (operation === "create" && eventId) {
-      throw new Error("Para crear un evento, deja vacío el campo ID.");
-    }
     if (operation === "update" && !/^[a-z0-9][a-z0-9-]{0,63}$/.test(eventId)) {
       throw new Error("Para editar, escribe el ID existente del evento.");
     }
@@ -110,7 +120,8 @@ try {
     const title = input("EVENT_TITLE") || existing?.title || "";
     const description =
       input("EVENT_DESCRIPTION") || existing?.description || "";
-    const date = input("EVENT_DATE") || existing?.date || "";
+    const rawDate = input("EVENT_DATE") || existing?.date || "";
+    const date = normalizeDate(rawDate);
     const requestedCategory = input("EVENT_CATEGORY");
     const category =
       requestedCategory === "sin-cambio"
@@ -129,8 +140,8 @@ try {
     if (description.length < 10 || description.length > 1500) {
       throw new Error("La descripción debe tener entre 10 y 1500 caracteres.");
     }
-    if (!validDate(date)) {
-      throw new Error("La fecha debe ser válida y usar AAAA-MM-DD.");
+    if (!date) {
+      throw new Error("Usa una fecha válida: AAAA-MM-DD, AAAA MM DD o DD/MM/AAAA.");
     }
     if (!allowedCategories.has(category)) {
       throw new Error("La categoría no está permitida.");

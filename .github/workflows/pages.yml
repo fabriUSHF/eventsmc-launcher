@@ -12,7 +12,7 @@ on:
         required: true
         default: create
       event_id:
-        description: ID existente para editar/eliminar; vacío para crear
+        description: Solo para editar/eliminar; al crear se genera automáticamente
         type: string
         required: false
       title:
@@ -24,7 +24,7 @@ on:
         type: string
         required: false
       date:
-        description: Fecha YYYY-MM-DD
+        description: Fecha AAAA-MM-DD, AAAA MM DD o DD/MM/AAAA
         type: string
         required: false
       category:
