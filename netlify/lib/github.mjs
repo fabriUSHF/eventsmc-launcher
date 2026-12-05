@@ -18,10 +18,21 @@ function requiredEnvironment(name) {
 }
 
 function privateKeyFromEnvironment() {
-  const configured = requiredEnvironment("GITHUB_APP_PRIVATE_KEY")
+  let configured = requiredEnvironment("GITHUB_APP_PRIVATE_KEY")
     .replace(/\\r\\n|\\n|\\r/g, "\n")
     .replace(/^\uFEFF/, "")
     .trim();
+
+  const pem = configured.match(
+    /^-----BEGIN ([A-Z0-9 ]+PRIVATE KEY)-----\s*([\s\S]*?)\s*-----END \1-----$/,
+  );
+  if (pem) {
+    const body = pem[2].replace(/\s/g, "");
+    if (/^[A-Za-z0-9+/=_-]+$/.test(body)) {
+      const lines = body.match(/.{1,64}/g) ?? [];
+      configured = `-----BEGIN ${pem[1]}-----\n${lines.join("\n")}\n-----END ${pem[1]}-----`;
+    }
+  }
 
   const candidates = [configured];
   if (/^[A-Za-z0-9+/=_\-\s]+$/.test(configured)) {

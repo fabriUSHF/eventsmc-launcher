@@ -16,10 +16,17 @@ test("GitHub App token signing accepts common Netlify private-key encodings", as
   const encodings = [
     privateKey,
     privateKey.replace(/\n/g, "\\n"),
+    privateKey.replace(/\n/g, " "),
     Buffer.from(privateKey).toString("base64"),
     derPkcs1.toString("base64"),
   ];
-  const names = ["PEM", "escaped-newline PEM", "base64 PEM", "base64 DER"];
+  const names = [
+    "PEM",
+    "escaped-newline PEM",
+    "space-separated PEM",
+    "base64 PEM",
+    "base64 DER",
+  ];
   const originalFetch = globalThis.fetch;
   const previous = {
     appId: process.env.GITHUB_APP_ID,
