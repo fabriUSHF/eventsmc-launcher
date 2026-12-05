@@ -1,4 +1,11 @@
-import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import {
+  createCipheriv,
+  createDecipheriv,
+  createHash,
+  createHmac,
+  randomBytes,
+  timingSafeEqual,
+} from "node:crypto";
 
 export const SESSION_COOKIE = "__Host-eventsmc_session";
 export const STATE_COOKIE = "__Host-eventsmc_oauth_state";
@@ -55,8 +62,11 @@ function cookieValue(request, name) {
   return cookie?.slice(name.length + 1) ?? "";
 }
 
-function signature(value) {
-  return createHmac("sha256", getSessionSecret()).update(value).digest("base64url");
+function sessionEncryptionKey() {
+  return createHash("sha256")
+    .update("eventsmc-session-encryption-v1\0")
+    .update(getSessionSecret())
+    .digest();
 }
 
 function constantTimeEqual(left, right) {
@@ -68,35 +78,62 @@ function constantTimeEqual(left, right) {
   );
 }
 
-export function createSession(username) {
+export function createSession(username, accessToken) {
+  if (typeof accessToken !== "string" || !accessToken) {
+    throw new Error("A GitHub user access token is required for an admin session.");
+  }
   const expiresAt = Math.floor(Date.now() / 1000) + SESSION_MAX_AGE;
   const payload = Buffer.from(
     JSON.stringify({
       username,
       csrfToken: randomBytes(32).toString("base64url"),
+      accessToken,
       expiresAt,
     }),
-  ).toString("base64url");
-  return `${payload}.${signature(payload)}`;
+  );
+  const iv = randomBytes(12);
+  const cipher = createCipheriv("aes-256-gcm", sessionEncryptionKey(), iv);
+  cipher.setAAD(Buffer.from(SESSION_COOKIE));
+  const encrypted = Buffer.concat([cipher.update(payload), cipher.final()]);
+  return [
+    "v1",
+    iv.toString("base64url"),
+    cipher.getAuthTag().toString("base64url"),
+    encrypted.toString("base64url"),
+  ].join(".");
 }
 
 export function readSession(request) {
   const token = cookieValue(request, SESSION_COOKIE);
   if (!token) return null;
 
-  const [payload, suppliedSignature, extra] = token.split(".");
-  if (!payload || !suppliedSignature || extra !== undefined) return null;
-  if (!constantTimeEqual(signature(payload), suppliedSignature)) return null;
+  const [version, suppliedIv, suppliedTag, ciphertext, extra] = token.split(".");
+  if (version !== "v1" || !suppliedIv || !suppliedTag || !ciphertext || extra !== undefined) {
+    return null;
+  }
 
   let session;
   try {
-    session = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
+    const decipher = createDecipheriv(
+      "aes-256-gcm",
+      sessionEncryptionKey(),
+      Buffer.from(suppliedIv, "base64url"),
+    );
+    decipher.setAAD(Buffer.from(SESSION_COOKIE));
+    decipher.setAuthTag(Buffer.from(suppliedTag, "base64url"));
+    const payload = Buffer.concat([
+      decipher.update(Buffer.from(ciphertext, "base64url")),
+      decipher.final(),
+    ]);
+    session = JSON.parse(payload.toString("utf8"));
   } catch {
     return null;
   }
   if (
     typeof session.username !== "string" ||
     typeof session.csrfToken !== "string" ||
+    typeof session.accessToken !== "string" ||
+    !session.accessToken ||
     typeof session.expiresAt !== "number" ||
     session.expiresAt <= Math.floor(Date.now() / 1000) ||
     !getAllowedAdminUsers().has(session.username.toLowerCase())
@@ -106,6 +143,7 @@ export function readSession(request) {
   return {
     username: session.username,
     csrfToken: session.csrfToken,
+    accessToken: session.accessToken,
   };
 }
 

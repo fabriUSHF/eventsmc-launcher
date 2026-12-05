@@ -10,7 +10,6 @@ import {
   verifySameOrigin,
 } from "../lib/security.mjs";
 import {
-  createInstallationToken,
   GitHubApiError,
   readEventFile,
   writeEventFile,
@@ -40,6 +39,13 @@ function apiError(error) {
     return jsonResponse(400, { error: error.message });
   }
   if (error instanceof GitHubApiError) {
+    if (error.status === 401) {
+      return jsonResponse(
+        401,
+        { error: "La autorización de GitHub expiró. Inicia sesión otra vez." },
+        { "Set-Cookie": clearSessionCookie() },
+      );
+    }
     if (error.status === 409 || error.status === 422) {
       return jsonResponse(409, {
         error: "GitHub cambió el archivo al mismo tiempo. Actualiza la lista e inténtalo otra vez.",
@@ -122,8 +128,7 @@ export default async function adminApi(request) {
 
   if (request.method === "GET") {
     try {
-      const token = await createInstallationToken();
-      const { events } = await readEventFile(token);
+      const { events } = await readEventFile(session.accessToken);
       validateStoredEvents(events);
       return jsonResponse(200, { events });
     } catch (error) {
@@ -140,10 +145,9 @@ export default async function adminApi(request) {
     const operation = typeof body.operation === "string" ? body.operation : "";
     const eventId = typeof body.eventId === "string" ? body.eventId : "";
     const event = body.event && typeof body.event === "object" ? body.event : {};
-    const token = await createInstallationToken();
-    const { events, sha } = await readEventFile(token);
+    const { events, sha } = await readEventFile(session.accessToken);
     const result = applyEventOperation(events, { operation, eventId, event });
-    await writeEventFile(token, sha, result.events);
+    await writeEventFile(session.accessToken, sha, result.events);
     return jsonResponse(200, { events: result.events, eventId: result.eventId });
   } catch (error) {
     return apiError(error);

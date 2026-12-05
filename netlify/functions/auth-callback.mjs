@@ -87,7 +87,10 @@ export default async function authCallback(request) {
       return redirectToAdmin("denied", [clearedState, clearSessionCookie()]);
     }
 
-    return redirectToAdmin("", [clearedState, sessionCookie(createSession(user.login))]);
+    return redirectToAdmin("", [
+      clearedState,
+      sessionCookie(createSession(user.login, tokenData.access_token)),
+    ]);
   } catch (error) {
     console.error(
       "GitHub OAuth callback failed:",

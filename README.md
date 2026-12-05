@@ -6,7 +6,7 @@ Los eventos públicos se guardan en `public/data/events.json`. El sitio principa
 
 ## Panel visual privado en Netlify
 
-Netlify aloja el panel `/admin` y sus funciones seguras. El formulario envía solo los datos del evento y el enlace HTTPS de la imagen; no carga archivos. Una función del servidor valida los datos y actualiza `public/data/events.json` con una GitHub App. Ese commit activa la publicación habitual de GitHub Pages.
+Netlify aloja el panel `/admin` y sus funciones seguras. El formulario envía solo los datos del evento y el enlace HTTPS de la imagen; no carga archivos. Una función del servidor valida los datos y actualiza `public/data/events.json` con un token de usuario de GitHub App, cifrado en una cookie `HttpOnly`. GitHub limita ese token a los permisos de la app, los permisos del administrador y los repositorios donde está instalada. Ese commit activa la publicación habitual de GitHub Pages.
 
 ### 1. Crear el sitio en Netlify
 
@@ -25,9 +25,9 @@ En GitHub, abre **Settings → Developer settings → GitHub Apps → New GitHub
 3. Desactiva los webhooks si no los vas a usar.
 4. En **Repository permissions**, asigna **Contents: Read and write** y deja **Metadata: Read-only**.
 5. Instala la app solamente en `fabriUSHF/eventsmc-launcher`.
-6. Guarda el **App ID**, el **Client ID**, crea un **Client secret** y genera una **private key**. Después de instalarla, copia también el ID numérico de la instalación, visible en la URL de configuración de la GitHub App.
+6. Guarda el **Client ID** y crea un **Client secret**.
 
-La función usa el Client ID/secret solo para comprobar la identidad de GitHub. La private key genera un token temporal de la App limitado al repositorio; nunca se envía al navegador.
+Instala la app únicamente en el repositorio del sitio. El administrador inicia sesión con GitHub; la función del servidor usa el token de usuario cifrado en una cookie segura. No se genera ni se almacena una private key de GitHub App.
 
 ### 3. Añadir variables en Netlify
 
@@ -40,9 +40,6 @@ Abre el sitio en Netlify y ve a **Site configuration → Environment variables**
 | `SESSION_SECRET` | Secreto aleatorio de al menos 32 bytes; genéralo con el comando de abajo |
 | `GITHUB_APP_CLIENT_ID` | Client ID de la GitHub App |
 | `GITHUB_APP_CLIENT_SECRET` | Client secret de la GitHub App |
-| `GITHUB_APP_ID` | App ID de la GitHub App |
-| `GITHUB_APP_PRIVATE_KEY` | Contenido completo del archivo `.pem` descargado |
-| `GITHUB_APP_INSTALLATION_ID` | ID numérico de la instalación de la App en el repositorio |
 | `GITHUB_OWNER` | `fabriUSHF` |
 | `GITHUB_REPO` | `eventsmc-launcher` |
 | `GITHUB_BRANCH` | `main` |
@@ -53,7 +50,7 @@ Para generar `SESSION_SECRET` en PowerShell, ejecuta:
 node -e "console.log(require('node:crypto').randomBytes(48).toString('base64url'))"
 ```
 
-Copia ese resultado directamente a la variable de Netlify. No lo publiques ni lo agregues al repositorio. Pega la private key completa; si Netlify no conserva los saltos de línea, reemplaza cada salto por `\n`.
+Copia ese resultado directamente a la variable de Netlify. No lo publiques ni lo agregues al repositorio.
 
 ### 4. Desplegar y usar el panel
 

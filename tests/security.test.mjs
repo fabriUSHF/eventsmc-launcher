@@ -31,11 +31,13 @@ test("signed sessions are accepted only for currently allowlisted GitHub users",
       ADMIN_GITHUB_USERS: "owner",
     },
     () => {
-      const signed = createSession("Owner");
+      const signed = createSession("Owner", "github-user-access-token");
       const request = new Request("https://events.netlify.app/", {
         headers: { Cookie: `${SESSION_COOKIE}=${signed}` },
       });
       assert.equal(readSession(request)?.username, "Owner");
+      assert.equal(readSession(request)?.accessToken, "github-user-access-token");
+      assert.ok(!signed.includes("github-user-access-token"));
 
       const modified = new Request("https://events.netlify.app/", {
         headers: { Cookie: `${SESSION_COOKIE}=${signed.slice(0, -1)}x` },

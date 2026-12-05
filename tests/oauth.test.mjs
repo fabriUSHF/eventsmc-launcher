@@ -93,6 +93,7 @@ test("OAuth callback creates a session only for an allowlisted GitHub account", 
       headers: { Cookie: sessionCookie.split(";")[0] },
     });
     assert.equal(readSession(sessionRequest)?.username, "Owner");
+    assert.equal(readSession(sessionRequest)?.accessToken, "temporary-oauth-token");
   } finally {
     globalThis.fetch = originalFetch;
     restore();

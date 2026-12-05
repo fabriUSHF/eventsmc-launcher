@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { createVerify, generateKeyPairSync } from "node:crypto";
 import test from "node:test";
 import adminApi from "../netlify/functions/admin-api.mjs";
 import { SESSION_COOKIE, createSession, readSession } from "../netlify/lib/security.mjs";
@@ -31,7 +30,7 @@ test("admin API rejects cross-origin writes before contacting GitHub", async () 
     SESSION_SECRET: "test-session-secret-with-at-least-32-bytes",
   });
   try {
-    const cookie = `${SESSION_COOKIE}=${createSession("owner")}`;
+    const cookie = `${SESSION_COOKIE}=${createSession("owner", "test-token")}`;
     const response = await adminApi(
       new Request("https://events.netlify.app/.netlify/functions/admin-api?action=events", {
         method: "POST",
@@ -50,19 +49,11 @@ test("admin API rejects cross-origin writes before contacting GitHub", async () 
   }
 });
 
-test("authorized event writes commit JSON through a scoped GitHub App token", async () => {
-  const { privateKey, publicKey } = generateKeyPairSync("rsa", {
-    modulusLength: 2048,
-    privateKeyEncoding: { type: "pkcs8", format: "pem" },
-    publicKeyEncoding: { type: "spki", format: "pem" },
-  });
+test("authorized event writes use the encrypted GitHub user token", async () => {
   const restore = setEnvironment({
     ADMIN_GITHUB_USERS: "owner",
     SESSION_SECRET: "test-session-secret-with-at-least-32-bytes",
     SITE_URL: "https://events.netlify.app",
-    GITHUB_APP_ID: "12345",
-    GITHUB_APP_PRIVATE_KEY: privateKey,
-    GITHUB_APP_INSTALLATION_ID: "67890",
     GITHUB_OWNER: "fabriUSHF",
     GITHUB_REPO: "eventsmc-launcher",
     GITHUB_BRANCH: "main",
@@ -70,15 +61,12 @@ test("authorized event writes commit JSON through a scoped GitHub App token", as
   const originalFetch = globalThis.fetch;
   let committedEvents = null;
   let apiCalls = 0;
-  let appJwt = "";
+  const accessToken = "encrypted-user-access-token";
   globalThis.fetch = async (input, init = {}) => {
     apiCalls += 1;
     const url = String(input);
-    if (url.includes("/app/installations/67890/access_tokens")) {
-      appJwt = init.headers.Authorization.replace("Bearer ", "");
-      return Response.json({ token: "short-lived-installation-token" });
-    }
     if (url.includes("/contents/public/data/events.json") && init.method !== "PUT") {
+      assert.equal(init.headers.Authorization, `Bearer ${accessToken}`);
       return Response.json({
         type: "file",
         sha: "original-sha",
@@ -86,6 +74,7 @@ test("authorized event writes commit JSON through a scoped GitHub App token", as
       });
     }
     if (url.includes("/contents/public/data/events.json") && init.method === "PUT") {
+      assert.equal(init.headers.Authorization, `Bearer ${accessToken}`);
       const requestBody = JSON.parse(String(init.body));
       committedEvents = JSON.parse(
         Buffer.from(requestBody.content, "base64").toString("utf8"),
@@ -96,7 +85,7 @@ test("authorized event writes commit JSON through a scoped GitHub App token", as
   };
 
   try {
-    const cookie = `${SESSION_COOKIE}=${createSession("owner")}`;
+    const cookie = `${SESSION_COOKIE}=${createSession("owner", accessToken)}`;
     const session = readSession(
       new Request("https://events.netlify.app/", { headers: { Cookie: cookie } }),
     );
@@ -128,13 +117,7 @@ test("authorized event writes commit JSON through a scoped GitHub App token", as
     assert.equal(response.status, 200);
     assert.equal(body.eventId, "evento-de-prueba");
     assert.equal(committedEvents[0].imageUrl, "https://example.com/event.jpg");
-    assert.equal(apiCalls, 3);
-    const [header, payload, signature] = appJwt.split(".");
-    const verifier = createVerify("RSA-SHA256");
-    verifier.update(`${header}.${payload}`);
-    verifier.end();
-    assert.equal(verifier.verify(publicKey, signature, "base64url"), true);
-    assert.equal(JSON.parse(Buffer.from(payload, "base64url").toString("utf8")).iss, "12345");
+    assert.equal(apiCalls, 2);
   } finally {
     globalThis.fetch = originalFetch;
     restore();
