@@ -1,1 +1,11 @@
-[]
+[
+  {
+    "id": "prueba-1",
+    "title": "prueba 1",
+    "description": "esta es una simple prueba",
+    "date": "2026-01-01",
+    "category": "comunidad",
+    "launcherCode": "000-000-000",
+    "imageUrl": "https://www.photo-pick.com/online/5r0J1zSs.link"
+  }
+]
