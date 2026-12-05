@@ -1,4 +1,4 @@
-import { createSign } from "node:crypto";
+import { createPrivateKey, createSign } from "node:crypto";
 
 const API_BASE = "https://api.github.com";
 const APP_API_VERSION = "2022-11-28";
@@ -17,9 +17,50 @@ function requiredEnvironment(name) {
   return value;
 }
 
+function privateKeyFromEnvironment() {
+  const configured = requiredEnvironment("GITHUB_APP_PRIVATE_KEY")
+    .replace(/\\r\\n|\\n|\\r/g, "\n")
+    .replace(/^\uFEFF/, "")
+    .trim();
+
+  const candidates = [configured];
+  if (/^[A-Za-z0-9+/=_\-\s]+$/.test(configured)) {
+    const compact = configured.replace(/\s/g, "");
+    if (compact.length >= 100) {
+      const base64 = compact.replace(/-/g, "+").replace(/_/g, "/");
+      try {
+        const decoded = Buffer.from(base64, "base64");
+        if (decoded.length > 0) candidates.push(decoded.toString("utf8"));
+      } catch {
+        // Continue to the DER candidates below.
+      }
+      try {
+        const decoded = Buffer.from(base64, "base64");
+        if (decoded.length > 0) {
+          candidates.push({ key: decoded, format: "der", type: "pkcs8" });
+          candidates.push({ key: decoded, format: "der", type: "pkcs1" });
+        }
+      } catch {
+        // The normal PEM parser below will report invalid input.
+      }
+    }
+  }
+
+  for (const candidate of candidates) {
+    try {
+      return createPrivateKey(candidate);
+    } catch {
+      // Try the next supported environment-variable representation.
+    }
+  }
+  throw new Error(
+    "GITHUB_APP_PRIVATE_KEY is not a supported PEM, base64 PEM, or base64 DER private key.",
+  );
+}
+
 function appJwt() {
   const appId = requiredEnvironment("GITHUB_APP_ID");
-  const privateKey = requiredEnvironment("GITHUB_APP_PRIVATE_KEY").replace(/\\n/g, "\n");
+  const privateKey = privateKeyFromEnvironment();
   const now = Math.floor(Date.now() / 1000);
   const header = Buffer.from(JSON.stringify({ alg: "RS256", typ: "JWT" })).toString("base64url");
   const payload = Buffer.from(
