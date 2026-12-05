@@ -8,7 +8,7 @@ export default defineConfig(({ mode }) => ({
     outDir: "dist/public",
     emptyOutDir: true,
     rollupOptions: {
-      input: mode === "pages" ? "index.html" : ["index.html", "admin.html"],
+      input: ["index.html", "admin.html"],
     },
   },
 }));

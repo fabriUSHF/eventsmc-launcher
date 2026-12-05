@@ -1,105 +1,91 @@
-name: Admin EventsMC — publicar eventos
+name: EventsMC — administrar y publicar
 
 on:
   push:
     branches: [main]
-  workflow_dispatch:
-    inputs:
-      operation:
-        description: Crear genera un ID; editar y eliminar necesitan uno existente
-        type: choice
-        options: [create, update, delete]
-        required: true
-        default: create
-      event_id:
-        description: Solo para editar/eliminar; al crear se genera automáticamente
-        type: string
-        required: false
-      title:
-        description: Título (en edición, vacío conserva el actual)
-        type: string
-        required: false
-      description:
-        description: Descripción (en edición, vacío conserva la actual)
-        type: string
-        required: false
-      date:
-        description: Fecha AAAA-MM-DD, AAAA MM DD o DD/MM/AAAA
-        type: string
-        required: false
-      category:
-        description: Elige sin-cambio para conservar la categoría al editar
-        type: choice
-        options: [sin-cambio, survival, competitivo, tematico, comunidad, creadores]
-        required: false
-        default: sin-cambio
-      image_url:
-        description: Enlace HTTPS público a la imagen
-        type: string
-        required: false
-      clear_image:
-        description: Quitar la imagen existente
-        type: boolean
-        required: false
-        default: false
-      launcher_code:
-        description: Código opcional del launcher
-        type: string
-        required: false
-      clear_launcher_code:
-        description: Quitar el código existente
-        type: boolean
-        required: false
-        default: false
-
-permissions:
-  contents: write
-  pages: write
-  id-token: write
+  issues:
+    types: [opened]
 
 concurrency:
   group: events-and-pages
   cancel-in-progress: false
 
 jobs:
-  publish:
-    if: github.ref == 'refs/heads/main'
+  authorize:
+    if: >-
+      github.event_name == 'issues' &&
+      (github.event.issue.author_association == 'OWNER' ||
+      github.event.issue.author_association == 'COLLABORATOR')
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      allowed: ${{ steps.permission.outputs.allowed }}
+    steps:
+      - name: Check GitHub repository permission
+        id: permission
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const issue = context.payload.issue;
+            let allowed = issue.author_association === "OWNER";
+            if (!allowed && issue.author_association === "COLLABORATOR") {
+              let permission = "none";
+              try {
+                const result = await github.rest.repos.getCollaboratorPermissionLevel({
+                  ...context.repo,
+                  username: issue.user.login,
+                });
+                permission = result.data.permission;
+              } catch (error) {
+                if (error.status !== 404) throw error;
+              }
+              allowed = ["admin", "write"].includes(permission);
+            }
+            core.setOutput("allowed", String(allowed));
+            core.info(`Repository write authorization: ${allowed ? "granted" : "denied"}.`);
+
+  publish:
+    needs: authorize
+    if: >-
+      always() &&
+      (github.event_name == 'push' || needs.authorize.outputs.allowed == 'true')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pages: write
+      id-token: write
+    outputs:
+      event_id: ${{ steps.manage.outputs.event_id }}
     steps:
       - uses: actions/checkout@v4
-      - name: Apply event changes
-        if: github.event_name == 'workflow_dispatch'
-        run: node scripts/manage-events.mjs
-        env:
-          OPERATION: ${{ inputs.operation }}
-          EVENT_ID: ${{ inputs.event_id }}
-          EVENT_TITLE: ${{ inputs.title }}
-          EVENT_DESCRIPTION: ${{ inputs.description }}
-          EVENT_DATE: ${{ inputs.date }}
-          EVENT_CATEGORY: ${{ inputs.category }}
-          IMAGE_URL: ${{ inputs.image_url }}
-          CLEAR_IMAGE: ${{ inputs.clear_image }}
-          LAUNCHER_CODE: ${{ inputs.launcher_code }}
-          CLEAR_LAUNCHER_CODE: ${{ inputs.clear_launcher_code }}
-      - name: Save updated event data
-        if: github.event_name == 'workflow_dispatch'
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if git diff --quiet -- public/data/events.json; then
-            echo "No event changes to save."
-          else
-            git add public/data/events.json
-            git commit -m "Update public event data"
-            git push
-          fi
+        with:
+          ref: main
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Apply authorized event request
+        id: manage
+        if: github.event_name == 'issues'
+        run: node scripts/manage-event-issue.mjs
+        env:
+          GITHUB_EVENT_PATH: ${{ github.event_path }}
       - run: npm test
       - run: npm run build:pages
+      - name: Save updated event data
+        if: github.event_name == 'issues'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/data/events.json
+          if git diff --cached --quiet; then
+            echo "No event changes to save."
+          else
+            git commit -m "Update public event data"
+            git push
+          fi
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
@@ -112,3 +98,28 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+
+  confirm:
+    needs: publish
+    if: github.event_name == 'issues' && needs.publish.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - name: Confirm request in GitHub
+        uses: actions/github-script@v7
+        env:
+          EVENT_ID: ${{ needs.publish.outputs.event_id }}
+        with:
+          script: |
+            const eventId = process.env.EVENT_ID;
+            await github.rest.issues.createComment({
+              ...context.repo,
+              issue_number: context.issue.number,
+              body: `Solicitud procesada correctamente. El cambio ya se publicó en GitHub Pages. ID del evento: \`${eventId}\`.`,
+            });
+            await github.rest.issues.update({
+              ...context.repo,
+              issue_number: context.issue.number,
+              state: "closed",
+            });

@@ -68,6 +68,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .image-preview span { display: flex; align-items: center; gap: 6px; padding: 8px 10px; color: #b6bac0; font-size: 9px; }
 .admin-alert { display: flex; align-items: flex-start; gap: 8px; margin: 14px 0; padding: 11px 13px; border: 1px solid; border-radius: 9px; font-size: 10px; line-height: 1.6; }
 .admin-alert-error { border-color: rgba(226,162,162,.32); background: rgba(226,162,162,.07); color: #e8b3b3; }
+.admin-alert-note { border-color: rgba(188,196,207,.24); background: rgba(188,196,207,.055); color: #c3c7ce; }
 .admin-alert-success { border-color: rgba(165,201,173,.28); background: rgba(165,201,173,.07); color: #bad1c0; }
 .admin-alert svg { flex: none; margin-top: 1px; }
 .event-list-section { margin-top: 46px; }
