@@ -65,14 +65,16 @@
           <div id="adminDenied" class="notice warning hidden">Esta pantalla solo está disponible para la cuenta administradora autorizada.</div>
           <div id="adminControls" class="hidden">
             <p id="webhookState" class="notice">Comprobando configuración…</p>
+            <p id="applicationsState" class="notice">Comprobando el estado de las postulaciones…</p>
             <div class="field admin-field">
-              <label for="webhookUrl">Webhook nuevo de Discord</label>
+              <label for="webhookUrl">Webhook de Discord</label>
               <input id="webhookUrl" type="password" autocomplete="new-password" maxlength="300" placeholder="https://discord.com/api/webhooks/…">
-              <span class="hint">No pegues aquí el webhook antiguo que compartiste. Crea uno nuevo en el canal privado de postulaciones.</span>
+              <span class="hint">Pega un webhook nuevo para guardarlo o reemplazar el actual. El valor nunca se muestra después de guardarlo.</span>
             </div>
             <div class="submit-row">
-              <button id="saveWebhook" class="button" type="button">Guardar webhook</button>
-              <button id="removeWebhook" class="button" type="button">Desactivar envíos</button>
+              <button id="toggleApplications" class="button" type="button" disabled>Activar postulaciones</button>
+              <button id="saveWebhook" class="button" type="button">Guardar o cambiar webhook</button>
+              <button id="removeWebhook" class="button" type="button">Eliminar webhook</button>
               <div id="adminStatus" class="status" role="status" aria-live="polite"></div>
             </div>
           </div>
@@ -93,6 +95,7 @@
       const guardianRow = document.getElementById("guardianRow");
       let roles = [];
       let ready = false;
+      let adminState = null;
 
       function showStatus(element, message, kind) {
         element.textContent = message;
@@ -211,9 +214,10 @@
         google.script.run
           .withSuccessHandler(function () {
             input.value = "";
-            document.getElementById("webhookState").textContent = "Webhook configurado. No se muestra ni se devuelve al navegador.";
-            showStatus(status, "Configuración guardada.", "success");
-            button.disabled = false;
+            refreshAdminState(function () {
+              showStatus(status, "Webhook guardado. Puedes activarlo cuando quieras.", "success");
+              button.disabled = false;
+            });
           })
           .withFailureHandler(function (error) {
             showStatus(status, error && error.message ? error.message : "No se pudo guardar la configuración.", "error");
@@ -223,15 +227,16 @@
       });
 
       document.getElementById("removeWebhook").addEventListener("click", function () {
-        if (!window.confirm("¿Desactivar los envíos de postulaciones?")) return;
+        if (!window.confirm("¿Eliminar el webhook y desactivar las postulaciones?")) return;
         const button = document.getElementById("removeWebhook");
         const status = document.getElementById("adminStatus");
         button.disabled = true;
         google.script.run
           .withSuccessHandler(function () {
-            document.getElementById("webhookState").textContent = "Envíos desactivados.";
-            showStatus(status, "El webhook se eliminó de las propiedades privadas.", "success");
-            button.disabled = false;
+            refreshAdminState(function () {
+              showStatus(status, "Webhook eliminado y postulaciones desactivadas.", "success");
+              button.disabled = false;
+            });
           })
           .withFailureHandler(function (error) {
             showStatus(status, error && error.message ? error.message : "No se pudo cambiar la configuración.", "error");
@@ -240,6 +245,58 @@
           .clearDiscordWebhook();
       });
 
+      document.getElementById("toggleApplications").addEventListener("click", function () {
+        if (!adminState) return;
+        const button = document.getElementById("toggleApplications");
+        const status = document.getElementById("adminStatus");
+        const enabled = !adminState.enabled;
+        button.disabled = true;
+        showStatus(status, enabled ? "Activando postulaciones…" : "Desactivando postulaciones…", "");
+        google.script.run
+          .withSuccessHandler(function () {
+            refreshAdminState(function () {
+              showStatus(status, enabled ? "Postulaciones activadas." : "Postulaciones desactivadas.", "success");
+            });
+          })
+          .withFailureHandler(function (error) {
+            showStatus(status, error && error.message ? error.message : "No se pudo cambiar el estado.", "error");
+            button.disabled = false;
+          })
+          .setApplicationsEnabled(enabled);
+      });
+
+      function renderAdminState(state) {
+        adminState = state;
+        document.getElementById("webhookState").textContent = state.hasWebhook
+          ? "Webhook configurado. El valor secreto permanece en el servidor."
+          : "No hay webhook configurado. Guarda uno para poder activar las postulaciones.";
+        document.getElementById("applicationsState").textContent = state.enabled
+          ? "Postulaciones activas: el formulario acepta envíos."
+          : "Postulaciones desactivadas: el formulario no acepta envíos.";
+        const toggle = document.getElementById("toggleApplications");
+        toggle.textContent = state.enabled ? "Desactivar postulaciones" : "Activar postulaciones";
+        toggle.disabled = !state.enabled && !state.hasWebhook;
+      }
+
+      function refreshAdminState(onComplete) {
+        google.script.run
+          .withSuccessHandler(function (state) {
+            renderAdminState(state);
+            if (onComplete) onComplete();
+          })
+          .withFailureHandler(function (error) {
+            showStatus(
+              document.getElementById("adminStatus"),
+              error && error.message ? error.message : "No se pudo consultar la configuración.",
+              "error",
+            );
+            document.getElementById("toggleApplications").disabled = false;
+            document.getElementById("saveWebhook").disabled = false;
+            document.getElementById("removeWebhook").disabled = false;
+          })
+          .getApplicationPageState();
+      }
+
       function handlePageState(state) {
           if (pageMode === "admin") {
             if (!state.isAdmin) {
@@ -247,9 +304,7 @@
               return;
             }
             document.getElementById("adminControls").classList.remove("hidden");
-            document.getElementById("webhookState").textContent = state.ready
-              ? "Webhook configurado. El valor secreto permanece en el servidor."
-              : "Todavía no hay un webhook configurado; los envíos están desactivados.";
+            renderAdminState(state);
             return;
           }
           loadFormState(state);

@@ -93,8 +93,12 @@ function doGet(event) {
 
 function getApplicationPageState() {
   const properties = PropertiesService.getScriptProperties();
+  const hasWebhook = isValidWebhook_(properties.getProperty("DISCORD_WEBHOOK_URL"));
+  const enabled = properties.getProperty("APPLICATIONS_ENABLED") === "true";
   return {
-    ready: Boolean(properties.getProperty("DISCORD_WEBHOOK_URL")),
+    enabled: enabled,
+    hasWebhook: hasWebhook,
+    ready: enabled && hasWebhook,
     isAdmin: isAdmin_(),
     roles: Object.keys(APPLICATION_ROLES).map(function (id) {
       return {
@@ -108,11 +112,15 @@ function getApplicationPageState() {
 }
 
 function submitApplication(input) {
-  enforceRateLimit_();
-  const application = validateApplication_(input);
-  if (!PropertiesService.getScriptProperties().getProperty("DISCORD_WEBHOOK_URL")) {
+  const properties = PropertiesService.getScriptProperties();
+  if (
+    properties.getProperty("APPLICATIONS_ENABLED") !== "true" ||
+    !isValidWebhook_(properties.getProperty("DISCORD_WEBHOOK_URL"))
+  ) {
     throw new Error("Las postulaciones están temporalmente cerradas. Inténtalo más tarde.");
   }
+  enforceRateLimit_();
+  const application = validateApplication_(input);
 
   const response = UrlFetchApp.fetch(getDiscordWebhook_(), {
     method: "post",
@@ -140,6 +148,20 @@ function configureDiscordWebhook(webhookUrl) {
   return { ok: true };
 }
 
+function setApplicationsEnabled(enabled) {
+  if (!isAdmin_()) {
+    throw new Error("No tienes permiso para cambiar la configuración.");
+  }
+  if (typeof enabled !== "boolean") {
+    throw new Error("El estado de las postulaciones no es válido.");
+  }
+  if (enabled && !isValidWebhook_(PropertiesService.getScriptProperties().getProperty("DISCORD_WEBHOOK_URL"))) {
+    throw new Error("Guarda primero un webhook válido de Discord para poder activar las postulaciones.");
+  }
+  PropertiesService.getScriptProperties().setProperty("APPLICATIONS_ENABLED", String(enabled));
+  return { ok: true, enabled: enabled };
+}
+
 function initializeAdmin() {
   const email = getCurrentUserEmail_();
   const effectiveEmail = (Session.getEffectiveUser().getEmail() || "").trim().toLowerCase();
@@ -159,7 +181,9 @@ function clearDiscordWebhook() {
   if (!isAdmin_()) {
     throw new Error("No tienes permiso para cambiar la configuración.");
   }
-  PropertiesService.getScriptProperties().deleteProperty("DISCORD_WEBHOOK_URL");
+  const properties = PropertiesService.getScriptProperties();
+  properties.deleteProperty("DISCORD_WEBHOOK_URL");
+  properties.setProperty("APPLICATIONS_ENABLED", "false");
   return { ok: true };
 }
 
@@ -257,10 +281,15 @@ function discordField_(value) {
 
 function getDiscordWebhook_() {
   const webhook = PropertiesService.getScriptProperties().getProperty("DISCORD_WEBHOOK_URL") || "";
-  if (!/^https:\/\/discord\.com\/api\/webhooks\/\d{16,22}\/[A-Za-z0-9._-]{20,}$/.test(webhook)) {
+  if (!isValidWebhook_(webhook)) {
     throw new Error("El portal no está configurado para recibir postulaciones.");
   }
   return webhook;
+}
+
+function isValidWebhook_(webhook) {
+  return typeof webhook === "string" &&
+    /^https:\/\/discord\.com\/api\/webhooks\/\d{16,22}\/[A-Za-z0-9._-]{20,}$/.test(webhook);
 }
 
 function getCurrentUserEmail_() {

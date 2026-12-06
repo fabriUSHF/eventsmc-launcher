@@ -24,9 +24,11 @@ El formulario está alojado en Google Apps Script, separado de la web pública:
 
 El acceso público requiere una sesión de Google. El servidor valida las respuestas, limita los envíos y transmite los datos directamente a Discord; no conserva una copia de las postulaciones. El webhook se guarda en las propiedades privadas del proyecto y no se devuelve a la página. El canal de Discord debe tener permisos restringidos al equipo que revisa las postulaciones.
 
-Antes de habilitar envíos, crea un webhook nuevo en el canal privado de postulaciones y pégalo en el panel de configuración anterior. No reutilices el webhook que se compartió anteriormente ni lo incluyas en el código o en GitHub. Si se rota, reemplázalo desde el mismo panel.
+En el panel puedes activar/desactivar los envíos y guardar o reemplazar el webhook. Para activar, primero configura un webhook nuevo en el canal privado. No reutilices el webhook que se compartió anteriormente ni lo incluyas en el código o en GitHub. Eliminar el webhook también desactiva los envíos.
 
 El formulario pide una declaración de permiso a quienes tienen menos de 18 años; no verifica por sí mismo la identidad ni el consentimiento del tutor. Revisa el aviso de privacidad y los términos antes de aceptar candidaturas. Los textos no constituyen una certificación de cumplimiento legal.
+
+Google puede mostrar “app no verificada” porque Apps Script solicita permisos para procesar envíos y consultar la identidad de la cuenta administradora. Esa advertencia no se elimina cambiando el HTML: para obtener la verificación oficial, la persona propietaria debe completar la pantalla de consentimiento y la revisión OAuth del proyecto de Google Cloud vinculado, incluida la verificación de dominio que Google requiera. No se debe pedir a postulantes que omitan las advertencias de seguridad.
 
 La página principal se compila con `npm run build:pages` y el workflow de GitHub Pages la publica desde `main`. El portal de Apps Script tiene su propio despliegue y se actualiza de forma independiente.
 
