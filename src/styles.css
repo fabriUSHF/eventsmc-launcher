@@ -136,6 +136,21 @@ h1, h2, h3, p { margin-top: 0; }
 .launcher-safety svg { flex: none; margin-top: 1px; }
 
 .help-section { padding-block: 72px 84px; }
+.applications-section { padding-top: 0; }
+.applications-card { padding: 28px; border: 1px solid #35383e; border-radius: 17px; background: radial-gradient(ellipse at 5% 0, rgba(255,255,255,.055), transparent 55%), #17191c; }
+.applications-heading { display: flex; align-items: flex-start; gap: 16px; }
+.applications-mark { width: 52px; height: 52px; display: grid; flex: none; place-items: center; border: 1px solid #4a4d54; border-radius: 14px; background: #222428; color: #d6d8dc; }
+.applications-heading h2 { margin: 8px 0 0; font-size: 25px; letter-spacing: -.8px; }
+.applications-heading p { margin: 7px 0 0; color: #a0a4ab; font-size: 11px; line-height: 1.8; }
+.application-roles { display: flex; flex-wrap: wrap; gap: 8px; margin: 21px 0; }
+.application-roles span { padding: 8px 11px; border: 1px solid #34373d; border-radius: 999px; background: #151719; color: #c3c6cb; font-size: 9px; font-weight: 700; }
+.applications-note { max-width: 700px; margin: 13px 0 0; color: #90959d; font-size: 9px; line-height: 1.7; }
+.button-disabled { border-color: #3a3d43; background: #222428; color: #a4a8af; cursor: not-allowed; }
+.cookie-notice { position: fixed; z-index: 40; right: 18px; bottom: 18px; left: 18px; width: min(760px, calc(100% - 36px)); display: flex; align-items: center; justify-content: space-between; gap: 22px; margin-inline: auto; padding: 16px 18px; border: 1px solid #44474e; border-radius: 14px; background: rgba(25,27,30,.97); box-shadow: 0 18px 50px rgba(0,0,0,.45); backdrop-filter: blur(16px); }
+.cookie-notice strong { font-size: 11px; }
+.cookie-notice p { margin: 5px 0 4px; color: #a4a8af; font-size: 9px; line-height: 1.6; }
+.cookie-notice a { color: #d5d7db; font-size: 9px; font-weight: 700; }
+.cookie-notice .button { flex: none; min-height: 39px; padding-inline: 12px; font-size: 9px; }
 .help-card { display: flex; align-items: center; gap: 22px; padding: 28px; border: 1px solid #35383e; border-radius: 17px; background: radial-gradient(ellipse at 5% 0, rgba(255,255,255,.055), transparent 55%), #17191c; }
 .help-mark { width: 57px; height: 57px; display: grid; flex: none; place-items: center; border: 1px solid #4a4d54; border-radius: 15px; background: #222428; color: #d6d8dc; }
 .help-copy { flex: 1; }
@@ -212,6 +227,15 @@ h1, h2, h3, p { margin-top: 0; }
   .launcher-copy > p:not(.launcher-safety) { font-size: 11px; }
   .launcher-safety { font-size: 9px; }
   .help-section { padding-block: 47px 56px; }
+  .applications-card { padding: 19px; }
+  .applications-heading { gap: 12px; }
+  .applications-mark { width: 45px; height: 45px; border-radius: 12px; }
+  .applications-heading h2 { font-size: 19px; }
+  .applications-heading p { font-size: 10px; }
+  .application-roles { gap: 6px; margin: 16px 0; }
+  .application-roles span { padding: 7px 9px; font-size: 8px; }
+  .cookie-notice { right: 10px; bottom: 10px; left: 10px; width: calc(100% - 20px); align-items: flex-start; flex-direction: column; gap: 12px; padding: 14px; }
+  .cookie-notice .button { width: 100%; }
   .help-card { align-items: flex-start; flex-wrap: wrap; gap: 14px; padding: 19px; }
   .help-mark { width: 46px; height: 46px; border-radius: 13px; }
   .help-copy { width: calc(100% - 62px); flex: 1 1 calc(100% - 62px); }

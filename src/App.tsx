@@ -12,16 +12,28 @@ import {
   ShieldCheck,
   Sparkles,
   Tag,
+  Users,
   X,
 } from "lucide-react";
 import { CATEGORIES, type StudioEvent } from "./types";
 
 const DISCORD_URL = "https://discord.gg/bM5J9gWkH5";
+const APPLICATIONS_URL =
+  "https://script.google.com/macros/s/AKfycbxRyoVj0loDAe9I7rXQp2VS21l4pEsx7JRCuUzPBzNhUUit2BZZhw5LZ00UTiToe69FZQ/exec";
 const LAUNCHER_URL =
   "https://www.dropbox.com/scl/fi/u8yxyrtym1d4hcnh7rdux/EventsMC-Launcher-Setup.exe?rlkey=bxz505g7r6pskpss4pc5wd5f3&st=r0ww08t3&dl=1";
 const PUBLIC_ASSETS = `${import.meta.env.BASE_URL}images/`;
 const EVENTS_URL = `${import.meta.env.BASE_URL}data/events.json`;
 const categories = [{ id: "todos", label: "Todos" }, ...CATEGORIES];
+const applicationRoles = [
+  "Admin",
+  "Staff",
+  "Helper",
+  "Builder",
+  "Modelador 3D",
+  "Texturizador",
+  "Director creativo / developer de eventos",
+];
 
 function isValidDate(value: string) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
@@ -84,9 +96,18 @@ function App() {
   const [eventsError, setEventsError] = useState("");
   const [mobileMenu, setMobileMenu] = useState(false);
   const [christmas, setChristmas] = useState(() => new Date().getMonth() === 11);
+  const [cookieNoticeOpen, setCookieNoticeOpen] = useState(false);
 
   useEffect(() => {
     document.title = "EventsMC Studios — Eventos y comunidad Minecraft";
+  }, []);
+
+  useEffect(() => {
+    try {
+      setCookieNoticeOpen(window.localStorage.getItem("eventsmc-cookie-notice-v1") !== "ack");
+    } catch {
+      setCookieNoticeOpen(true);
+    }
   }, []);
 
   useEffect(() => {
@@ -143,6 +164,14 @@ function App() {
     [events, activeCategory],
   );
 
+  const acknowledgeCookieNotice = () => {
+    try {
+      window.localStorage.setItem("eventsmc-cookie-notice-v1", "ack");
+    } finally {
+      setCookieNoticeOpen(false);
+    }
+  };
+
   return (
     <div className="app-shell">
       <header className="site-header">
@@ -169,6 +198,7 @@ function App() {
           <nav className={`main-nav${mobileMenu ? " nav-open" : ""}`} aria-label="Principal">
             <a href="#eventos" onClick={() => setMobileMenu(false)}>Eventos</a>
             <a href="#launcher" onClick={() => setMobileMenu(false)}>Launcher</a>
+            <a href="#postulaciones" onClick={() => setMobileMenu(false)}>Postulaciones</a>
             <a href="#ayuda" onClick={() => setMobileMenu(false)}>Organiza tu evento</a>
           </nav>
           <a className="button button-light header-download" href={LAUNCHER_URL} target="_blank" rel="noopener noreferrer">
@@ -277,6 +307,32 @@ function App() {
           </div>
         </section>
 
+        <section className="section applications-section container" id="postulaciones">
+          <div className="applications-card">
+            <div className="applications-heading">
+              <span className="applications-mark"><Users size={23} /></span>
+              <div>
+                <span className="section-kicker">FORMA PARTE DEL EQUIPO</span>
+                <h2>Únete al equipo</h2>
+                <p>Buscamos personas para crear y organizar eventos de Minecraft Java.</p>
+              </div>
+            </div>
+            <div className="application-roles" aria-label="Puestos disponibles">
+              {applicationRoles.map((role) => <span key={role}>{role}</span>)}
+            </div>
+            {APPLICATIONS_URL ? (
+              <a className="button button-light" href={APPLICATIONS_URL} target="_blank" rel="noopener noreferrer">
+                Ver puestos y postular <ExternalLink size={15} />
+              </a>
+            ) : (
+              <span className="button button-disabled" aria-disabled="true">Portal de postulaciones no disponible</span>
+            )}
+            <p className="applications-note">
+              El formulario externo requiere iniciar sesión con Google. Si eres menor de 18 años, se solicitará una declaración de permiso de tu tutor/a; esta no es una verificación independiente.
+            </p>
+          </div>
+        </section>
+
         <section className="section help-section container" id="ayuda">
           <div className="help-card">
             <div className="help-mark"><MessageCircle size={23} /></div>
@@ -293,9 +349,24 @@ function App() {
       <footer className="site-footer">
         <div className="container footer-content">
           <a className="footer-brand" href="#inicio"><img src={`${PUBLIC_ASSETS}${christmas ? "logo-gorro.webp" : "nuevo_logo.png"}`} alt="" /><span>© {new Date().getFullYear()} EventsMC Studios</span></a>
-          <div className="footer-links"><a href={DISCORD_URL} target="_blank" rel="noopener noreferrer">Discord <ExternalLink size={12} /></a></div>
+          <div className="footer-links">
+            <a href={`${import.meta.env.BASE_URL}legal.html#privacidad`}>Privacidad</a>
+            <a href={`${import.meta.env.BASE_URL}legal.html#cookies`}>Cookies</a>
+            <a href={`${import.meta.env.BASE_URL}legal.html#terminos`}>Términos</a>
+            <a href={DISCORD_URL} target="_blank" rel="noopener noreferrer">Discord <ExternalLink size={12} /></a>
+          </div>
         </div>
       </footer>
+      {cookieNoticeOpen && (
+        <aside className="cookie-notice" aria-label="Aviso de cookies">
+          <div>
+            <strong>Cookies y almacenamiento</strong>
+            <p>Este sitio no usa cookies de seguimiento. Google puede usar cookies necesarias para iniciar sesión en el portal de postulaciones. Guardamos esta preferencia en tu navegador.</p>
+            <a href={`${import.meta.env.BASE_URL}legal.html#cookies`}>Leer política de cookies</a>
+          </div>
+          <button className="button button-light" type="button" onClick={acknowledgeCookieNotice}>Aceptar necesarias</button>
+        </aside>
+      )}
     </div>
   );
 }

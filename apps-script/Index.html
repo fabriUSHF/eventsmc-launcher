@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <base target="_top">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <style>
+      :root{font-family:Inter,"Segoe UI",system-ui,sans-serif;color:#f2f3f5;background:#101113;font-synthesis:none;text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased;--panel:#17191c;--line:#303339;--muted:#a4a8af;--soft:#d1d3d7;--green:#a5c9ad}
+      *{box-sizing:border-box}body{margin:0;min-width:320px;background:radial-gradient(ellipse at 70% 0,rgba(255,255,255,.055),transparent 35%),#101113}button,input,textarea,select{font:inherit}a{color:#d7d9de}button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid #d5d7db;outline-offset:3px}
+      .shell{width:min(900px,calc(100% - 32px));margin:0 auto;padding:32px 0 56px}.brand{display:flex;align-items:center;gap:12px;margin-bottom:28px}.brand img{width:44px;height:44px;object-fit:contain}.brand strong,.brand small{display:block}.brand strong{font-size:14px}.brand small{margin-top:3px;color:#92979f;font-size:9px;font-weight:800;letter-spacing:1.6px}
+      .panel{border:1px solid var(--line);border-radius:18px;background:linear-gradient(145deg,rgba(255,255,255,.03),transparent 45%),var(--panel);box-shadow:0 20px 60px rgba(0,0,0,.2);padding:clamp(20px,5vw,38px)}.kicker{color:#a2a6ad;font-size:9px;font-weight:800;letter-spacing:1.6px}.intro h1{margin:11px 0 10px;font-size:clamp(30px,5vw,44px);line-height:1.08;letter-spacing:-1.5px}.intro p{max-width:680px;margin:0;color:#aeb2b9;font-size:13px;line-height:1.8}.notice{margin:22px 0;padding:14px 16px;border:1px solid rgba(165,201,173,.22);border-radius:12px;background:rgba(165,201,173,.055);color:#c6d9ca;font-size:11px;line-height:1.7}.notice.warning{border-color:rgba(215,193,133,.25);background:rgba(215,193,133,.055);color:#d2c8a9}
+      .form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:24px}.field{display:grid;gap:8px}.field.full{grid-column:1/-1}.field label,.field-label{font-size:11px;font-weight:700;color:#e3e5e8}.required{color:#d5d7db}.hint{margin-top:-3px;color:#858a92;font-size:10px;line-height:1.5}.field input,.field textarea,.field select{width:100%;border:1px solid #393c43;border-radius:10px;background:#111315;color:#f2f3f5;padding:12px 13px;font-size:12px}.field textarea{min-height:110px;resize:vertical;line-height:1.6}.field select{appearance:auto}.field input::placeholder,.field textarea::placeholder{color:#747a82}.checks{display:grid;gap:12px;margin-top:22px;padding-top:20px;border-top:1px solid rgba(255,255,255,.08)}.check{display:flex;align-items:flex-start;gap:10px;color:#aeb2b9;font-size:10px;line-height:1.7}.check input{flex:none;margin-top:3px;accent-color:#d1d3d7}.check a{font-weight:700}.submit-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:24px}.button{min-height:45px;padding:0 18px;border:1px solid #d1d3d7;border-radius:10px;background:#d1d3d7;color:#18191b;font-size:12px;font-weight:800;cursor:pointer}.button:disabled{opacity:.55;cursor:wait}.status{min-height:18px;color:#aeb2b9;font-size:11px;line-height:1.6}.status.error{color:#efaaaa}.status.success{color:#b7d5bd}.site-foot{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-top:20px;color:#858a92;font-size:10px}.site-foot a{color:#aeb2b9}.hidden{display:none!important}.admin-field{margin-top:18px}.admin-field input{width:100%;margin-top:8px;border:1px solid #393c43;border-radius:10px;background:#111315;color:#f2f3f5;padding:12px 13px}.cookie-note{margin-top:20px;color:#858a92;font-size:10px;line-height:1.6}
+      @media(max-width:620px){.shell{padding-top:20px}.form-grid{grid-template-columns:1fr;gap:16px}.field.full{grid-column:auto}.intro p{font-size:12px}.panel{padding:20px}.site-foot{display:grid}}
+    </style>
+  </head>
+  <body>
+    <main class="shell">
+      <a class="brand" href="https://fabriushf.github.io/eventsmc-launcher/" target="_top" rel="noopener">
+        <img src="https://fabriushf.github.io/eventsmc-launcher/images/nuevo_logo.png" alt="">
+        <span><strong>EventsMC</strong><small>STUDIOS</small></span>
+      </a>
+      <section class="panel">
+        <div id="applicationView">
+          <div class="intro">
+            <span class="kicker">CREA LA PRÓXIMA AVENTURA</span>
+            <h1>Postulaciones</h1>
+            <p>Únete al equipo que hace posibles nuestros eventos de Minecraft Java. Elige un área y cuéntanos sobre ti.</p>
+          </div>
+          <p class="notice">El portal requiere una cuenta de Google. El sitio no recoge ni incluye tu correo de Google en el mensaje enviado a Discord; el servidor aplica un límite temporal global de envíos.</p>
+          <p class="notice warning">Si tienes menos de 18 años, pedimos que declares que cuentas con permiso de tu padre, madre o tutor/a. Esta casilla es una declaración; no verifica la identidad ni el consentimiento del tutor.</p>
+          <div id="unavailable" class="notice warning hidden">Las postulaciones están temporalmente cerradas. Inténtalo de nuevo más tarde.</div>
+          <form id="applicationForm" class="hidden">
+            <div class="form-grid">
+              <div class="field full">
+                <label for="role">¿A qué puesto quieres postularte? <span class="required">*</span></label>
+                <select id="role" name="role" required></select>
+                <span id="ageHint" class="hint"></span>
+              </div>
+              <div class="field">
+                <label for="discordUsername">Nombre exacto de Discord <span class="required">*</span></label>
+                <input id="discordUsername" name="discordUsername" maxlength="64" required autocomplete="off" placeholder="Tu usuario de Discord">
+              </div>
+              <div class="field">
+                <label for="age">Edad <span class="required">*</span></label>
+                <input id="age" name="age" type="number" min="12" max="99" step="1" required>
+              </div>
+              <div id="questionFields" class="field full"></div>
+            </div>
+            <div class="checks">
+              <label class="check"><input id="privacyAccepted" type="checkbox" required><span>He leído el <a href="https://fabriushf.github.io/eventsmc-launcher/legal.html#privacidad" target="_blank" rel="noopener">aviso de privacidad</a> y acepto los <a href="https://fabriushf.github.io/eventsmc-launcher/legal.html#terminos" target="_blank" rel="noopener">términos de postulación</a>. <b>*</b></span></label>
+              <label id="guardianRow" class="check hidden"><input id="guardianDeclaration" type="checkbox"><span>Confirmo que cuento con permiso de mi padre, madre o tutor/a legal para enviar esta postulación. Entiendo que esta declaración no constituye una verificación independiente. <b>*</b></span></label>
+            </div>
+            <div class="submit-row">
+              <button id="submitButton" class="button" type="submit">Enviar postulación</button>
+              <div id="formStatus" class="status" role="status" aria-live="polite"></div>
+            </div>
+          </form>
+        </div>
+        <div id="adminView" class="hidden">
+          <div class="intro">
+            <span class="kicker">SOLO ADMINISTRACIÓN</span>
+            <h1>Configurar Discord</h1>
+            <p>El webhook se guarda en las propiedades privadas del proyecto de Apps Script y nunca se devuelve a la página.</p>
+          </div>
+          <div id="adminDenied" class="notice warning hidden">Esta pantalla solo está disponible para la cuenta administradora autorizada.</div>
+          <div id="adminControls" class="hidden">
+            <p id="webhookState" class="notice">Comprobando configuración…</p>
+            <div class="field admin-field">
+              <label for="webhookUrl">Webhook nuevo de Discord</label>
+              <input id="webhookUrl" type="password" autocomplete="new-password" maxlength="300" placeholder="https://discord.com/api/webhooks/…">
+              <span class="hint">No pegues aquí el webhook antiguo que compartiste. Crea uno nuevo en el canal privado de postulaciones.</span>
+            </div>
+            <div class="submit-row">
+              <button id="saveWebhook" class="button" type="button">Guardar webhook</button>
+              <button id="removeWebhook" class="button" type="button">Desactivar envíos</button>
+              <div id="adminStatus" class="status" role="status" aria-live="polite"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+      <div class="site-foot">
+        <span>© EventsMC Studios · Minecraft Java</span>
+        <span><a href="https://fabriushf.github.io/eventsmc-launcher/legal.html#privacidad" target="_blank" rel="noopener">Privacidad</a> · <a href="https://fabriushf.github.io/eventsmc-launcher/legal.html#cookies" target="_blank" rel="noopener">Cookies</a> · <a href="https://fabriushf.github.io/eventsmc-launcher/legal.html#terminos" target="_blank" rel="noopener">Términos</a></span>
+      </div>
+      <p class="cookie-note">Google puede usar cookies técnicas para iniciar sesión. EventsMC no usa cookies propias de publicidad ni analítica en este portal. <a href="https://fabriushf.github.io/eventsmc-launcher/legal.html#cookies" target="_blank" rel="noopener">Política de cookies</a>.</p>
+    </main>
+    <script>
+      const pageMode = "<?= pageMode ?>";
+      const form = document.getElementById("applicationForm");
+      const roleSelect = document.getElementById("role");
+      const ageInput = document.getElementById("age");
+      const questionFields = document.getElementById("questionFields");
+      const guardianRow = document.getElementById("guardianRow");
+      let roles = [];
+      let ready = false;
+
+      function showStatus(element, message, kind) {
+        element.textContent = message;
+        element.className = "status" + (kind ? " " + kind : "");
+      }
+
+      function makeQuestion(role, question) {
+        const wrapper = document.createElement("div");
+        wrapper.className = "field";
+        const label = document.createElement("label");
+        label.htmlFor = "answer-" + question.id;
+        label.textContent = question.label + (question.required === false ? "" : " *");
+        const input = document.createElement("textarea");
+        input.id = label.htmlFor;
+        input.name = question.id;
+        input.maxLength = question.max;
+        input.required = question.required !== false;
+        input.placeholder = question.required === false ? "Opcional" : "Escribe tu respuesta";
+        wrapper.appendChild(label);
+        wrapper.appendChild(input);
+        return wrapper;
+      }
+
+      function updateAgeRequirement() {
+        const role = roles.find(function (item) { return item.id === roleSelect.value; });
+        if (!role) return;
+        ageInput.min = role.minAge;
+        document.getElementById("ageHint").textContent = "Edad mínima para esta categoría: " + role.minAge + " años.";
+      }
+
+      function updateGuardianRow() {
+        const age = Number(ageInput.value);
+        const show = Number.isInteger(age) && age >= 12 && age < 18;
+        guardianRow.classList.toggle("hidden", !show);
+        document.getElementById("guardianDeclaration").required = show;
+      }
+
+      function renderQuestions() {
+        const role = roles.find(function (item) { return item.id === roleSelect.value; });
+        questionFields.replaceChildren();
+        if (!role) return;
+        role.questions.forEach(function (question) {
+          questionFields.appendChild(makeQuestion(role, question));
+        });
+        updateAgeRequirement();
+      }
+
+      function loadFormState(state) {
+        roles = state.roles || [];
+        ready = Boolean(state.ready);
+        if (!ready) {
+          document.getElementById("unavailable").classList.remove("hidden");
+          return;
+        }
+        roles.forEach(function (role) {
+          const option = document.createElement("option");
+          option.value = role.id;
+          option.textContent = role.label + " (mínimo " + role.minAge + " años)";
+          roleSelect.appendChild(option);
+        });
+        form.classList.remove("hidden");
+        renderQuestions();
+        updateGuardianRow();
+      }
+
+      if (pageMode === "admin") {
+        document.getElementById("applicationView").classList.add("hidden");
+        document.getElementById("adminView").classList.remove("hidden");
+      }
+
+      roleSelect.addEventListener("change", renderQuestions);
+      ageInput.addEventListener("input", updateGuardianRow);
+
+      form.addEventListener("submit", function (event) {
+        event.preventDefault();
+        if (!ready) return;
+        const button = document.getElementById("submitButton");
+        const status = document.getElementById("formStatus");
+        button.disabled = true;
+        showStatus(status, "Enviando de forma segura…", "");
+        const answers = {};
+        questionFields.querySelectorAll("textarea").forEach(function (field) {
+          answers[field.name] = field.value;
+        });
+        const input = {
+          role: roleSelect.value,
+          discordUsername: document.getElementById("discordUsername").value,
+          age: Number(ageInput.value),
+          answers: answers,
+          termsAccepted: document.getElementById("privacyAccepted").checked,
+          privacyAccepted: document.getElementById("privacyAccepted").checked,
+          guardianDeclaration: document.getElementById("guardianDeclaration").checked,
+        };
+        google.script.run
+          .withSuccessHandler(function () {
+            form.reset();
+            questionFields.replaceChildren();
+            renderQuestions();
+            updateGuardianRow();
+            showStatus(status, "¡Postulación enviada! El equipo la revisará en Discord.", "success");
+            button.disabled = false;
+          })
+          .withFailureHandler(function (error) {
+            showStatus(status, error && error.message ? error.message : "No se pudo enviar la postulación. Inténtalo más tarde.", "error");
+            button.disabled = false;
+          })
+          .submitApplication(input);
+      });
+
+      document.getElementById("saveWebhook").addEventListener("click", function () {
+        const button = document.getElementById("saveWebhook");
+        const input = document.getElementById("webhookUrl");
+        const status = document.getElementById("adminStatus");
+        button.disabled = true;
+        showStatus(status, "Guardando de forma segura…", "");
+        google.script.run
+          .withSuccessHandler(function () {
+            input.value = "";
+            document.getElementById("webhookState").textContent = "Webhook configurado. No se muestra ni se devuelve al navegador.";
+            showStatus(status, "Configuración guardada.", "success");
+            button.disabled = false;
+          })
+          .withFailureHandler(function (error) {
+            showStatus(status, error && error.message ? error.message : "No se pudo guardar la configuración.", "error");
+            button.disabled = false;
+          })
+          .configureDiscordWebhook(input.value);
+      });
+
+      document.getElementById("removeWebhook").addEventListener("click", function () {
+        if (!window.confirm("¿Desactivar los envíos de postulaciones?")) return;
+        const button = document.getElementById("removeWebhook");
+        const status = document.getElementById("adminStatus");
+        button.disabled = true;
+        google.script.run
+          .withSuccessHandler(function () {
+            document.getElementById("webhookState").textContent = "Envíos desactivados.";
+            showStatus(status, "El webhook se eliminó de las propiedades privadas.", "success");
+            button.disabled = false;
+          })
+          .withFailureHandler(function (error) {
+            showStatus(status, error && error.message ? error.message : "No se pudo cambiar la configuración.", "error");
+            button.disabled = false;
+          })
+          .clearDiscordWebhook();
+      });
+
+      function handlePageState(state) {
+          if (pageMode === "admin") {
+            if (!state.isAdmin) {
+              document.getElementById("adminDenied").classList.remove("hidden");
+              return;
+            }
+            document.getElementById("adminControls").classList.remove("hidden");
+            document.getElementById("webhookState").textContent = state.ready
+              ? "Webhook configurado. El valor secreto permanece en el servidor."
+              : "Todavía no hay un webhook configurado; los envíos están desactivados.";
+            return;
+          }
+          loadFormState(state);
+      }
+
+      function showPageStateError() {
+          if (pageMode === "admin") {
+            document.getElementById("adminDenied").classList.remove("hidden");
+          } else {
+            document.getElementById("unavailable").classList.remove("hidden");
+          }
+      }
+
+      if (pageMode === "admin") {
+        google.script.run
+          .withSuccessHandler(function () {
+            google.script.run
+              .withSuccessHandler(handlePageState)
+              .withFailureHandler(showPageStateError)
+              .getApplicationPageState();
+          })
+          .withFailureHandler(showPageStateError)
+          .initializeAdmin();
+      } else {
+        google.script.run
+          .withSuccessHandler(handlePageState)
+          .withFailureHandler(showPageStateError)
+          .getApplicationPageState();
+      }
+    </script>
+  </body>
+</html>

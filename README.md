@@ -15,6 +15,21 @@ El panel no modifica el sitio por sí solo: GitHub confirma la identidad y Actio
 
 La publicación automática se ejecuta en `.github/workflows/pages.yml`. GitHub Pages debe seguir configurado para publicar con **GitHub Actions**. Los cambios normales en `main` también despliegan el sitio.
 
+## Postulaciones
+
+El formulario está alojado en Google Apps Script, separado de la web pública:
+
+- Portal para postulantes: <https://script.google.com/macros/s/AKfycbxRyoVj0loDAe9I7rXQp2VS21l4pEsx7JRCuUzPBzNhUUit2BZZhw5LZ00UTiToe69FZQ/exec>
+- Configuración del webhook (solo la cuenta Google propietaria): <https://script.google.com/macros/s/AKfycbz14aFwAA9AQsF1tweZ5LNhm7ctvWeMHFI2tizUnCEkIli_Qt6fZlE5mdssi9J3yAjAzw/exec?mode=admin>
+
+El acceso público requiere una sesión de Google. El servidor valida las respuestas, limita los envíos y transmite los datos directamente a Discord; no conserva una copia de las postulaciones. El webhook se guarda en las propiedades privadas del proyecto y no se devuelve a la página. El canal de Discord debe tener permisos restringidos al equipo que revisa las postulaciones.
+
+Antes de habilitar envíos, crea un webhook nuevo en el canal privado de postulaciones y pégalo en el panel de configuración anterior. No reutilices el webhook que se compartió anteriormente ni lo incluyas en el código o en GitHub. Si se rota, reemplázalo desde el mismo panel.
+
+El formulario pide una declaración de permiso a quienes tienen menos de 18 años; no verifica por sí mismo la identidad ni el consentimiento del tutor. Revisa el aviso de privacidad y los términos antes de aceptar candidaturas. Los textos no constituyen una certificación de cumplimiento legal.
+
+La página principal se compila con `npm run build:pages` y el workflow de GitHub Pages la publica desde `main`. El portal de Apps Script tiene su propio despliegue y se actualiza de forma independiente.
+
 ## Desarrollo local
 
 Requiere Node.js 22 o superior:

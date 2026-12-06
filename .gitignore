@@ -9,3 +9,4 @@ scripts/node_modules/
 firebase-debug.log
 firestore-debug.log
 storage-debug.log
+.clasp.json
