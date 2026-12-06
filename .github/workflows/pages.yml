@@ -5,6 +5,7 @@ on:
     branches: [main]
   issues:
     types: [opened]
+  workflow_dispatch:
 
 concurrency:
   group: events-and-pages
@@ -49,7 +50,9 @@ jobs:
     needs: authorize
     if: >-
       always() &&
-      (github.event_name == 'push' || needs.authorize.outputs.allowed == 'true')
+      (github.event_name == 'push' ||
+      github.event_name == 'workflow_dispatch' ||
+      needs.authorize.outputs.allowed == 'true')
     runs-on: ubuntu-latest
     permissions:
       contents: write
