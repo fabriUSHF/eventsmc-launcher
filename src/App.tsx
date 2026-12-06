@@ -90,6 +90,13 @@ function App() {
   }, []);
 
   useEffect(() => {
+    const favicon = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+    if (!favicon) return;
+    favicon.href = `${PUBLIC_ASSETS}${christmas ? "logo-gorro.webp" : "nuevo_logo.png"}`;
+    favicon.type = christmas ? "image/webp" : "image/png";
+  }, [christmas]);
+
+  useEffect(() => {
     const timer = window.setInterval(() => {
       setChristmas(new Date().getMonth() === 11);
     }, 60_000);
