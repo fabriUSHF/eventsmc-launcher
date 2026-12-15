@@ -1,1 +1,11 @@
-[]
+[
+  {
+    "id": "craft-us",
+    "title": "Craft Us",
+    "description": "¿Among us en minecraft? Pues aquí lo tienes.",
+    "date": "2099-12-12",
+    "category": "tematico",
+    "launcherCode": "",
+    "imageUrl": "https://i.postimg.cc/QdybcY6x/among-logo-blanco.webp"
+  }
+]
